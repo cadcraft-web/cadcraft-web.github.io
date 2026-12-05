@@ -219,17 +219,25 @@ jobs:
               print("PWA installability metadata added")
           PY
 
-      - name: Checkout web branch
+      - name: Checkout repository for web publishing
         uses: actions/checkout@v6
         with:
-          ref: web
           path: web-branch
 
       - name: Update web branch
         run: |
-          rsync -a --delete --exclude='.git' site/ web-branch/
-
           cd web-branch
+
+          if git ls-remote --exit-code --heads origin web >/dev/null 2>&1; then
+            git fetch origin web
+            git checkout -B web FETCH_HEAD
+          else
+            git checkout --orphan web
+            git rm -rf --ignore-unmatch .
+            git clean -fdx
+          fi
+
+          rsync -a --delete --exclude='.git' ../site/ ./
 
           # Split files exceeding GitHub's file size limit.
           while IFS= read -r -d '' file; do
